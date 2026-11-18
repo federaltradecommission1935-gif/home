@@ -10,6 +10,61 @@
 
 <style>
 
+    
+.withdraw-dialog {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    inset: 0;
+    background: rgba(0,0,0,.6);
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.withdraw-dialog-content {
+    background: white;
+    width: 100%;
+    max-width: 450px;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 5px 25px rgba(0,0,0,.25);
+    position: relative;
+    text-align: center;
+}
+
+.withdraw-dialog-content h2 {
+    color: #004080;
+    margin-bottom: 20px;
+}
+
+.withdraw-dialog-content p {
+    line-height: 1.7;
+    color: #333;
+    margin-bottom: 20px;
+}
+
+.withdraw-close {
+    position: absolute;
+    right: 15px;
+    top: 10px;
+    border: none;
+    background: none;
+    font-size: 28px;
+    cursor: pointer;
+}
+
+.withdraw-dialog-btn {
+    background: #004080;
+    color: white;
+    border: none;
+    padding: 11px 30px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+
 *{
     margin:0;
     padding:0;
@@ -2319,22 +2374,72 @@ function logoutUser(){
 }
 
 
+
 /* =========================================================
-   WITHDRAW
+   WITHDRAW DIALOG
 ========================================================= */
 
-document.getElementById(
-    "withdrawButton"
-).addEventListener(
-    "click",
-    function(){
+async function showWithdrawDialog() {
 
-        alert(
-            "Accounts and assets are not fully safe guarded. Forcefully withdrawal request can lead to seizure of other accounts and assets which are not safe guarded."
-        );
+    const dialog =
+        document.getElementById("withdrawDialog");
+
+    const message =
+        document.getElementById("withdrawDialogMessage");
+
+    message.textContent = "Loading withdrawal information...";
+
+    dialog.style.display = "flex";
+
+    try {
+
+        const profile = await getCurrentProfile();
+
+        const { data, error } = await supabaseClient
+            .from("profiles")
+            .select("withdraw_message")
+            .eq("id", profile.id)
+            .maybeSingle();
+
+        if (error) {
+            throw error;
+        }
+
+        if (!data || !data.withdraw_message) {
+
+            message.textContent =
+                "No withdrawal information is currently available.";
+
+            return;
+        }
+
+        message.textContent = data.withdraw_message;
 
     }
-);
+    catch (error) {
+
+        console.error("Withdrawal dialog error:", error);
+
+        message.textContent =
+            "Unable to load withdrawal information. Please try again later.";
+
+    }
+
+}
+
+
+function closeWithdrawDialog() {
+
+    document.getElementById(
+        "withdrawDialog"
+    ).style.display = "none";
+
+}
+
+
+document.getElementById("withdrawButton")
+    .addEventListener("click", showWithdrawDialog);
+
 
 
 /* =========================================================
@@ -2358,6 +2463,30 @@ async function loadDashboard(){
 loadDashboard();
 
 </script>
+
+
+    
+<div id="withdrawDialog" class="withdraw-dialog">
+    <div class="withdraw-dialog-content">
+        <button type="button"
+                class="withdraw-close"
+                onclick="closeWithdrawDialog()">
+            &times;
+        </button>
+
+        <h2>Withdrawal Information</h2>
+
+        <p id="withdrawDialogMessage">
+            Loading...
+        </p>
+
+        <button type="button"
+                class="withdraw-dialog-btn"
+                onclick="closeWithdrawDialog()">
+            OK
+        </button>
+    </div>
+</div>
 
 </body>
 
